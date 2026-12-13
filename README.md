@@ -49,7 +49,7 @@ The reusable workflow runs skill-guard and uploads its SARIF to code scanning, p
 ```yaml
 jobs:
   skills:
-    uses: codywilliamson/skill-guard/.github/workflows/scan.yml@v0.1.0 # x-release-please-version
+    uses: codywilliamson/skill-guard/.github/workflows/scan.yml@v0.1.1 # x-release-please-version
     permissions:
       contents: read
       security-events: write
@@ -63,7 +63,7 @@ Or use the action alone:
 - uses: actions/checkout@v7
   with:
     persist-credentials: false
-- uses: codywilliamson/skill-guard@v0.1.0 # x-release-please-version
+- uses: codywilliamson/skill-guard@v0.1.1 # x-release-please-version
   with:
     strict: true
 ```

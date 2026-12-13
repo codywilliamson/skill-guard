@@ -3,7 +3,7 @@
 #
 #   jobs:
 #     skills:
-#       uses: codywilliamson/skill-guard/.github/workflows/scan.yml@v0.1.0
+#       uses: codywilliamson/skill-guard/.github/workflows/scan.yml@v0.1.1
 #       permissions:
 #         contents: read
 #         security-events: write
@@ -58,7 +58,7 @@ jobs:
 
       - id: guard
         # this repo at the tag this workflow is released under. release-please bumps both together
-        uses: codywilliamson/skill-guard@v0.1.0 # zizmor: ignore[unpinned-uses] x-release-please-version
+        uses: codywilliamson/skill-guard@v0.1.1 # zizmor: ignore[unpinned-uses] x-release-please-version
         with:
           path: ${{ inputs.path }}
           strict: ${{ inputs.strict }}

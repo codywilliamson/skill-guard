@@ -13,7 +13,7 @@ permissions: {}
 
 jobs:
   scan:
-    uses: codywilliamson/skill-guard/.github/workflows/scan.yml@v0.1.0 # x-release-please-version
+    uses: codywilliamson/skill-guard/.github/workflows/scan.yml@v0.1.1 # x-release-please-version
     permissions:
       contents: read
       security-events: write
