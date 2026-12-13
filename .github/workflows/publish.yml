@@ -33,7 +33,9 @@ jobs:
       matrix:
         include:
           - { rid: win-x64, os: windows-latest }
-          - { rid: linux-x64, os: ubuntu-latest }
+          # 24.04, not latest: the binary links against the build host's glibc, and
+          # anything newer than the oldest supported ubuntu won't start there
+          - { rid: linux-x64, os: ubuntu-24.04 }
           - { rid: linux-arm64, os: ubuntu-24.04-arm }
           - { rid: osx-arm64, os: macos-latest }
     runs-on: ${{ matrix.os }}
@@ -58,6 +60,17 @@ jobs:
         env:
           RID: ${{ matrix.rid }}
         run: dotnet build.cs publish --rid "$RID"
+
+      - name: glibc floor
+        if: startsWith(matrix.rid, 'linux-')
+        env:
+          MAX_GLIBC: '2.39' # ubuntu 24.04
+        run: |
+          need=$(objdump -T artifacts/publish/skill-guard | grep -o 'GLIBC_[0-9.]*' | sed 's/GLIBC_//' | sort -V | tail -1)
+          echo "needs glibc $need, floor $MAX_GLIBC"
+          if [ "$(printf '%s\n%s\n' "$need" "$MAX_GLIBC" | sort -V | tail -1)" != "$MAX_GLIBC" ]; then
+            echo "::error title=glibc::binary needs glibc $need, newer than $MAX_GLIBC"; exit 1
+          fi
 
       - name: archive
         env:

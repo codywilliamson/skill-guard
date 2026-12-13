@@ -83,9 +83,29 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 0 # history, not just the tip
-      - uses: gitleaks/gitleaks-action@e0c47f4f8be36e29cdc102c57e68cb5cbf0e8d1e # v3.0.0
+      # the cli rather than gitleaks-action: the action lists pr commits through the api,
+      # which 403s on private repos without pull-requests: read, and trips on root commits
+      - name: install gitleaks
         env:
-          GITHUB_TOKEN: ${{ github.token }}
+          VERSION: 8.30.1
+          SHA_X64: 551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
+          SHA_ARM64: e4a487ee7ccd7d3a7f7ec08657610aa3606637dab924210b3aee62570fb4b080
+        run: |
+          set -euo pipefail
+          case "$RUNNER_ARCH" in
+            X64) arch=x64; sha="$SHA_X64" ;;
+            ARM64) arch=arm64; sha="$SHA_ARM64" ;;
+            *) echo "::error title=gitleaks::no gitleaks build for $RUNNER_ARCH"; exit 2 ;;
+          esac
+          name="gitleaks_${VERSION}_linux_${arch}.tar.gz"
+          dir="$RUNNER_TEMP/gitleaks"
+          mkdir -p "$dir"
+          curl -fsSL "https://github.com/gitleaks/gitleaks/releases/download/v${VERSION}/${name}" -o "$dir/$name"
+          echo "$sha  $dir/$name" | sha256sum -c --quiet
+          tar -xzf "$dir/$name" -C "$dir" gitleaks
+          echo "$dir" >> "$GITHUB_PATH"
+      - name: scan history
+        run: gitleaks git --redact --verbose --exit-code 1 .
 
   zizmor:
     name: zizmor
