@@ -1,0 +1,74 @@
+name: ci
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read # read-only token, no job elevates
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: test (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: lint install.sh
+        if: runner.os == 'Linux'
+        run: |
+          sh -n install.sh
+          shellcheck install.sh
+
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+          cache: true
+          cache-dependency-path: '**/packages.lock.json'
+
+      - name: ci
+        run: dotnet build.cs ci
+
+  # the action and the binary together, on this repo, the way a caller runs them
+  dogfood:
+    name: dogfood
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+
+      - name: publish
+        run: dotnet build.cs publish
+
+      - uses: ./ # zizmor: ignore[self-repository] actionlint only accepts ./
+        with:
+          binary: artifacts/publish/skill-guard
+          strict: true
+
+  # one stable check name for branch rules, whatever the matrix grows into
+  ci:
+    name: ci
+    needs: [test, dogfood]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: require green matrix
+        env:
+          TEST: ${{ needs.test.result }}
+          DOGFOOD: ${{ needs.dogfood.result }}
+        run: test "$TEST" = "success" && test "$DOGFOOD" = "success"

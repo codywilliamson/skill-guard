@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>skill-guard</AssemblyName>
+    <PublishAot>true</PublishAot>
+    <!-- PublishAot adds a host-RID ILCompiler pack, so the lock file would differ per OS -->
+    <RestorePackagesWithLockFile>false</RestorePackagesWithLockFile>
+  </PropertyGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="SkillGuard.Tests" />
+  </ItemGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="..\..\skills\skill-guard\SKILL.md" LogicalName="SKILL.md" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="XenoAtom.CommandLine" />
+    <PackageReference Include="XenoAtom.Terminal" />
+    <PackageReference Include="XenoAtom.Terminal.UI" />
+  </ItemGroup>
+</Project>

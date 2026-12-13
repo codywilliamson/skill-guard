@@ -1,0 +1,116 @@
+name: skill-guard
+description: Lint and security-scan agent skills, subagents, commands and Claude Code settings
+author: Cody Williamson
+branding:
+  icon: shield
+  color: purple
+
+inputs:
+  path:
+    description: Folder to check, relative to the workspace
+    required: false
+    default: .
+  strict:
+    description: Fail on warnings too
+    required: false
+    default: 'false'
+  version:
+    description: Release tag to download (e.g. v0.1.0). Defaults to the ref this action was used at, or the latest release when that isn't a tag
+    required: false
+    default: ''
+  binary:
+    description: Path to a skill-guard binary to use instead of downloading one. For testing this action
+    required: false
+    default: ''
+
+outputs:
+  sarif:
+    description: Path to the SARIF file, for github/codeql-action/upload-sarif
+    value: ${{ steps.check.outputs.sarif }}
+
+runs:
+  using: composite
+  steps:
+    - name: install skill-guard
+      id: install
+      shell: bash
+      env:
+        BINARY: ${{ inputs.binary }}
+        VERSION: ${{ inputs.version }}
+        ACTION_REF: ${{ github.action_ref }}
+        RUNNER_OS_NAME: ${{ runner.os }}
+        RUNNER_ARCH_NAME: ${{ runner.arch }}
+      run: |
+        set -euo pipefail
+        if [ -n "$BINARY" ]; then
+          echo "exe=$BINARY" >> "$GITHUB_OUTPUT"
+          exit 0
+        fi
+
+        repo="codywilliamson/skill-guard"
+        tag="$VERSION"
+        if [ -z "$tag" ] && [[ "$ACTION_REF" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+          tag="$ACTION_REF"
+        fi
+        if [ -z "$tag" ]; then
+          # the latest-release redirect names the tag, no api token needed
+          tag="$(curl -fsSI "https://github.com/$repo/releases/latest" | tr -d '\r' | sed -n 's#^[Ll]ocation: .*/tag/##p')"
+        fi
+        if ! [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+          echo "::error title=skill-guard::could not work out which release to download (got '$tag'), set the version input"
+          exit 2
+        fi
+
+        case "$RUNNER_OS_NAME/$RUNNER_ARCH_NAME" in
+          Linux/X64) rid=linux-x64 ;;
+          Linux/ARM64) rid=linux-arm64 ;;
+          macOS/ARM64) rid=osx-arm64 ;;
+          Windows/X64) rid=win-x64 ;;
+          *) echo "::error title=skill-guard::no release build for $RUNNER_OS_NAME/$RUNNER_ARCH_NAME"; exit 2 ;;
+        esac
+
+        version="${tag#v}"
+        name="skill-guard-$version-$rid"
+        ext="tar.gz"
+        exe="skill-guard"
+        if [ "$rid" = win-x64 ]; then ext="zip"; exe="skill-guard.exe"; fi
+        dir="$RUNNER_TEMP/skill-guard-$version"
+        mkdir -p "$dir"
+        base="https://github.com/$repo/releases/download/$tag"
+        curl -fsSL --retry 3 -o "$dir/$name.$ext" "$base/$name.$ext"
+        curl -fsSL --retry 3 -o "$dir/$name.$ext.sha256" "$base/$name.$ext.sha256"
+
+        # refuse a binary whose checksum doesn't match the one published next to it
+        expected="$(cut -d' ' -f1 < "$dir/$name.$ext.sha256")"
+        if command -v sha256sum > /dev/null; then
+          actual="$(sha256sum "$dir/$name.$ext" | cut -d' ' -f1)"
+        else
+          actual="$(shasum -a 256 "$dir/$name.$ext" | cut -d' ' -f1)"
+        fi
+        if [ "$expected" != "$actual" ]; then
+          echo "::error title=skill-guard::checksum mismatch for $name.$ext"
+          exit 1
+        fi
+
+        if [ "$ext" = zip ]; then
+          (cd "$dir" && unzip -q -o "$name.$ext")
+        else
+          tar -xzf "$dir/$name.$ext" -C "$dir"
+        fi
+        echo "exe=$dir/$name/$exe" >> "$GITHUB_OUTPUT"
+        echo "skill-guard $tag ($rid), sha256 $actual"
+
+    - name: check
+      id: check
+      shell: bash
+      env:
+        EXE: ${{ steps.install.outputs.exe }}
+        CHECK_PATH: ${{ inputs.path }}
+        STRICT: ${{ inputs.strict }}
+      run: |
+        set -uo pipefail
+        sarif="$RUNNER_TEMP/skill-guard.sarif"
+        echo "sarif=$sarif" >> "$GITHUB_OUTPUT"
+        args=(check "$CHECK_PATH" --sarif "$sarif")
+        if [ "$STRICT" = true ]; then args+=(--strict); fi
+        "$EXE" "${args[@]}"

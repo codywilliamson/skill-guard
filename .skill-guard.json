@@ -1,0 +1,4 @@
+{
+  // the unit tests write home paths on purpose, to check they get reported
+  "exclude": ["tests/SkillGuard.Tests/**"]
+}

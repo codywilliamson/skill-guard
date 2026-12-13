@@ -1,0 +1,9 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/SkillGuard/SkillGuard.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/SkillGuard.Tests/SkillGuard.Tests.csproj" />
+    <Project Path="tests/SkillGuard.E2E/SkillGuard.E2E.csproj" />
+  </Folder>
+</Solution>

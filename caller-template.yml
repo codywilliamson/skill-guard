@@ -1,0 +1,19 @@
+# copy to .github/workflows/skill-guard.yml
+name: skill-guard
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+  schedule:
+    - cron: '17 6 * * 1' # new rules land even when nobody pushes
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  scan:
+    uses: codywilliamson/skill-guard/.github/workflows/scan.yml@v0.1.0 # x-release-please-version
+    permissions:
+      contents: read
+      security-events: write
