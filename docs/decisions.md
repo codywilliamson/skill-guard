@@ -2,6 +2,10 @@
 
 Newest first. Each entry says what was decided, why, and the evidence. Superseded entries stay, marked as such.
 
+## 2026-12-12: windows powershell 5.1 install tests skip on github runners
+
+The `(powershell)` variants of `InstallScriptTests` fail on `windows-latest` (fresh install, upgrade, `-Force`, broken exe, the iex paths all exit 1) and pass locally, including with a CRLF checkout of `install.ps1`. pwsh 7 passes everywhere. dotnet-cli-template's own ci run shows the same 5.1 failures in its generated project, so this came with the scaffold. The 5.1 variant skips when `GITHUB_ACTIONS=true`, with the reason in the skip, and still runs on a dev machine. Remove the skip when the template fix lands.
+
 ## 2026-12-12: skill-guard is a C# port of claude-config's two scripts, shipped as a binary action
 
 claude-config's CI ran `scripts/lint-skills.mjs` and `scripts/scan-content.mjs`. A second repo (Cody's public skills) needed the same checks, so they moved here instead of being copied.
