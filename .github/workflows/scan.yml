@@ -36,13 +36,17 @@ on:
         description: Lint every .sh file
         type: boolean
         default: true
+      runner-labels:
+        description: JSON array of runner labels for every job, e.g. '["self-hosted", "Linux", "X64"]'. Self-hosted runners need shellcheck and pipx on the path
+        type: string
+        default: '["ubuntu-latest"]'
 
 permissions: {}
 
 jobs:
   skill-guard:
     name: skill-guard
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJSON(inputs.runner-labels) }}
     timeout-minutes: 5
     permissions:
       contents: read
@@ -70,7 +74,7 @@ jobs:
   gitleaks:
     name: gitleaks
     if: inputs.gitleaks
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJSON(inputs.runner-labels) }}
     timeout-minutes: 10
     permissions:
       contents: read
@@ -86,7 +90,7 @@ jobs:
   zizmor:
     name: zizmor
     if: inputs.zizmor
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJSON(inputs.runner-labels) }}
     timeout-minutes: 5
     permissions:
       contents: read
@@ -104,7 +108,7 @@ jobs:
   shellcheck:
     name: shellcheck
     if: inputs.shellcheck
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJSON(inputs.runner-labels) }}
     timeout-minutes: 5
     permissions:
       contents: read

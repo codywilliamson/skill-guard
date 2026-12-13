@@ -55,7 +55,7 @@ jobs:
       security-events: write
 ```
 
-Inputs: `path`, `strict`, and `upload-sarif`, `gitleaks`, `zizmor`, `shellcheck` to turn pieces off. A full caller with a weekly schedule is in [caller-template.yml](caller-template.yml).
+Inputs: `path`, `strict`, and `upload-sarif`, `gitleaks`, `zizmor`, `shellcheck` to turn pieces off, and `runner-labels` (a JSON array) to run on your own runners. A full caller with a weekly schedule is in [caller-template.yml](caller-template.yml).
 
 Or use the action alone:
 
